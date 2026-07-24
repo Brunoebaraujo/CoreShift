@@ -1,0 +1,154 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum AdjustmentPreference { ASK_ALWAYS PRESERVE_DURATION PRESERVE_ROUTINE }
+enum CycleStatus { scheduled eating_window fasting completed completed_adjusted ended_early interrupted missed rest_day cancelled }
+enum AdjustmentType { PRESERVE_DURATION PRESERVE_ROUTINE RESUME_NEXT_CYCLE RESTART_FROM_INTERRUPTION MANUAL_CORRECTION }
+
+model User {
+  id String @id @default(cuid())
+  name String?
+  email String @unique
+  passwordHash String
+  birthDate DateTime?
+  height Decimal?
+  timezone String @default("America/Sao_Paulo")
+  locale String @default("pt-BR")
+  onboardingCompleted Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  goals UserGoal[]
+  plans FastingPlan[]
+  cycles FastingCycle[]
+  measurements BodyMeasurement[]
+  notificationPreferences NotificationPreference[]
+  auditLogs AuditLog[]
+}
+
+model UserGoal {
+  id String @id @default(cuid())
+  userId String
+  goalType String
+  targetWeight Decimal?
+  targetWaist Decimal?
+  startDate DateTime
+  targetDate DateTime?
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@index([userId,active])
+}
+
+model FastingPlan {
+  id String @id @default(cuid())
+  userId String
+  name String
+  fastingDurationMinutes Int
+  eatingWindowMinutes Int
+  plannedEatingEndTime String
+  weekendEatingEndTime String?
+  active Boolean @default(true)
+  startDate DateTime
+  endDate DateTime?
+  weekdays Int[]
+  adjustmentPreference AdjustmentPreference @default(ASK_ALWAYS)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  stages PlanStage[]
+  cycles FastingCycle[]
+  @@index([userId,active])
+}
+
+model PlanStage {
+  id String @id @default(cuid())
+  fastingPlanId String
+  stageOrder Int
+  fastingDurationMinutes Int
+  eatingWindowMinutes Int
+  startAfterDays Int
+  requiresConfirmation Boolean @default(true)
+  status String @default("pending")
+  confirmedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  fastingPlan FastingPlan @relation(fields:[fastingPlanId],references:[id],onDelete:Cascade)
+  @@unique([fastingPlanId,stageOrder])
+}
+
+model FastingCycle {
+  id String @id @default(cuid())
+  userId String
+  fastingPlanId String
+  plannedStartAt DateTime
+  actualStartAt DateTime?
+  plannedEndAt DateTime
+  actualEndAt DateTime?
+  plannedDurationMinutes Int
+  actualDurationMinutes Int?
+  status CycleStatus
+  adherencePercentage Decimal?
+  adjustmentType AdjustmentType?
+  interruptionReason String?
+  notes String?
+  manuallyCorrected Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  fastingPlan FastingPlan @relation(fields:[fastingPlanId],references:[id])
+  events FastingEvent[]
+  @@index([userId,status])
+  @@index([userId,plannedStartAt])
+}
+
+model FastingEvent {
+  id String @id @default(cuid())
+  fastingCycleId String
+  eventType String
+  eventAt DateTime
+  plannedAt DateTime?
+  metadata Json?
+  createdAt DateTime @default(now())
+  cycle FastingCycle @relation(fields:[fastingCycleId],references:[id],onDelete:Cascade)
+  @@index([fastingCycleId,eventAt])
+}
+
+model BodyMeasurement {
+  id String @id @default(cuid())
+  userId String
+  weight Decimal?
+  waist Decimal?
+  measuredAt DateTime
+  notes String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@index([userId,measuredAt])
+}
+
+model NotificationPreference {
+  id String @id @default(cuid())
+  userId String
+  notificationType String
+  enabled Boolean @default(true)
+  minutesBefore Int?
+  weekdays Int[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@unique([userId,notificationType])
+}
+
+model AuditLog {
+  id String @id @default(cuid())
+  userId String
+  entityType String
+  entityId String
+  action String
+  previousValue Json?
+  newValue Json?
+  createdAt DateTime @default(now())
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@index([userId,entityType,entityId])
+}
