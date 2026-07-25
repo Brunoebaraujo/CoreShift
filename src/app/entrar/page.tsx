@@ -1,2 +1,9 @@
-import Link from "next/link";
-export default function Login(){return <main className="grid min-h-screen place-items-center px-5"><form className="card w-full max-w-md p-7"><Link href="/" className="text-xl font-bold">Core<span className="text-brand">Shift</span></Link><h1 className="mt-10 text-3xl font-semibold">Que bom ter você de volta.</h1><p className="mt-2 text-muted">Entre para acompanhar seu ciclo.</p><label className="mt-7 block text-sm font-medium">E-mail<input type="email" className="mt-2 w-full rounded-xl border border-line bg-white px-4 py-3" placeholder="voce@email.com"/></label><label className="mt-4 block text-sm font-medium">Senha<input type="password" className="mt-2 w-full rounded-xl border border-line bg-white px-4 py-3"/></label><Link href="/recuperar-senha" className="mt-3 block text-right text-sm text-brand">Esqueci minha senha</Link><Link href="/hoje" className="mt-6 block rounded-full bg-brand px-6 py-3.5 text-center font-semibold text-white">Entrar</Link><p className="mt-6 text-center text-sm text-muted">Ainda não tem conta? <Link href="/cadastro" className="font-semibold text-brand">Criar conta</Link></p></form></main>}
+import { AuthForm } from "@/components/auth-form";
+
+export default function LoginPage() {
+  return (
+    <main className="grid min-h-screen place-items-center px-5 py-10">
+      <AuthForm mode="login" />
+    </main>
+  );
+}

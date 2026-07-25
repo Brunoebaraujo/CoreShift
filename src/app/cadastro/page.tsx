@@ -1,2 +1,9 @@
-import Link from "next/link";
-export default function Signup(){return <main className="grid min-h-screen place-items-center px-5 py-10"><form className="card w-full max-w-md p-7"><Link href="/" className="text-xl font-bold">Core<span className="text-brand">Shift</span></Link><p className="eyebrow mt-10">Comece com calma</p><h1 className="mt-2 text-3xl font-semibold">Crie sua conta.</h1><label className="mt-7 block text-sm font-medium">Nome<input className="mt-2 w-full rounded-xl border border-line px-4 py-3" placeholder="Como podemos chamar você?"/></label><label className="mt-4 block text-sm font-medium">E-mail<input type="email" className="mt-2 w-full rounded-xl border border-line px-4 py-3"/></label><label className="mt-4 block text-sm font-medium">Senha<input type="password" minLength={8} className="mt-2 w-full rounded-xl border border-line px-4 py-3"/><span className="mt-1 block text-xs text-muted">Use ao menos 8 caracteres.</span></label><Link href="/onboarding" className="mt-6 block rounded-full bg-brand px-6 py-3.5 text-center font-semibold text-white">Continuar</Link><p className="mt-6 text-center text-sm text-muted">Já tem conta? <Link href="/entrar" className="font-semibold text-brand">Entrar</Link></p></form></main>}
+import { AuthForm } from "@/components/auth-form";
+
+export default function SignupPage() {
+  return (
+    <main className="grid min-h-screen place-items-center px-5 py-10">
+      <AuthForm mode="signup" />
+    </main>
+  );
+}

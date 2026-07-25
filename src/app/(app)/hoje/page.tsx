@@ -1,17 +1,126 @@
+import { Bell, Utensils } from "lucide-react";
+import { redirect } from "next/navigation";
+import {
+  endFastAction,
+  startFastAction,
+} from "@/application/fasting/actions";
+import { getTodayData } from "@/application/fasting/queries";
 import { FastingTimer } from "@/components/fasting-timer";
-import { Bell, ChevronRight, PencilLine, Utensils } from "lucide-react";
 
-export default function TodayPage() {
-  const now=new Date(); const start=new Date(now.getTime()-8.8*3600000); const end=new Date(start.getTime()+14*3600000);
-  return <main className="mx-auto max-w-5xl px-5 py-7 md:px-10 md:py-10">
-    <header className="flex items-center justify-between"><div><p className="text-sm text-muted">Sexta-feira, 24 de julho</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Olá, Marina.</h1></div><button aria-label="Notificações" className="grid size-11 place-items-center rounded-full border border-line bg-white"><Bell size={19}/></button></header>
-    <section className="card mt-8 p-6 md:p-9">
-      <div className="flex items-start justify-between"><div><span className="inline-flex items-center gap-2 text-sm font-semibold text-brand"><i className="size-2 rounded-full bg-brand"/> Em jejum</span><h2 className="mt-2 text-2xl font-semibold">Seu corpo está no ritmo.</h2></div><span className="rounded-full bg-soft px-3 py-1 text-xs font-bold text-brand">14:10</span></div>
-      <div className="my-9"><FastingTimer startedAt={start.toISOString()} endsAt={end.toISOString()}/></div>
-      <div className="mx-auto grid max-w-xl grid-cols-3 divide-x divide-line text-center"><div><p className="text-xs text-muted">Início real</p><strong className="mt-1 block text-lg">20:42</strong></div><div><p className="text-xs text-muted">Previsão</p><strong className="mt-1 block text-lg">10:42</strong></div><div><p className="text-xs text-muted">Duração</p><strong className="mt-1 block text-lg">14h</strong></div></div>
-      <button className="mx-auto mt-8 flex w-full max-w-sm items-center justify-center gap-2 rounded-full bg-brand px-6 py-4 font-semibold text-white hover:bg-brand-dark"><Utensils size={18}/> Encerrar jejum</button>
-      <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm"><button className="flex items-center gap-2 text-muted hover:text-brand"><PencilLine size={16}/> Corrigir início</button><button className="flex items-center gap-2 text-muted hover:text-brand">Comi durante o jejum <ChevronRight size={16}/></button></div>
-    </section>
-    <section className="mt-6 grid gap-4 md:grid-cols-3"><article className="card p-5"><p className="text-sm text-muted">Esta semana</p><strong className="mt-2 block text-3xl">86%</strong><p className="mt-1 text-sm text-brand">6 de 7 ciclos</p></article><article className="card p-5"><p className="text-sm text-muted">Sequência atual</p><strong className="mt-2 block text-3xl">5 dias</strong><p className="mt-1 text-sm text-muted">Consistência, não perfeição.</p></article><article className="card p-5"><p className="text-sm text-muted">Próxima etapa</p><strong className="mt-2 block text-xl">Advanced 16:8</strong><p className="mt-1 text-sm text-muted">Revisão em 12 dias</p></article></section>
-  </main>;
+export const dynamic = "force-dynamic";
+
+export default async function TodayPage() {
+  const { user, plan, activeCycle, recentCycles } = await getTodayData();
+  if (!user?.onboardingCompleted || !plan) redirect("/onboarding");
+
+  const completed = recentCycles.filter((cycle) =>
+    ["completed", "completed_adjusted"].includes(cycle.status),
+  );
+  const adherence =
+    recentCycles.length > 0
+      ? Math.round(
+          recentCycles.reduce(
+            (sum, cycle) => sum + Number(cycle.adherencePercentage ?? 0),
+            0,
+          ) / recentCycles.length,
+        )
+      : 0;
+
+  return (
+    <main className="mx-auto max-w-5xl px-5 py-7 md:px-10 md:py-10">
+      <header className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-muted">Seu protocolo de hoje</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+            Olá, {user.name?.split(" ")[0] ?? "você"}.
+          </h1>
+        </div>
+        <span className="grid size-11 place-items-center rounded-full border border-line bg-white">
+          <Bell size={19} />
+        </span>
+      </header>
+
+      {activeCycle?.status === "fasting" && activeCycle.actualStartAt ? (
+        <section className="card mt-8 p-6 md:p-9">
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-brand">
+                <i className="size-2 rounded-full bg-brand" /> Em jejum
+              </span>
+              <h2 className="mt-2 text-2xl font-semibold">Seu ciclo está em andamento.</h2>
+            </div>
+            <span className="rounded-full bg-soft px-3 py-1 text-xs font-bold text-brand">
+              {plan.fastingDurationMinutes / 60}:{plan.eatingWindowMinutes / 60}
+            </span>
+          </div>
+          <div className="my-9">
+            <FastingTimer
+              startedAt={activeCycle.actualStartAt.toISOString()}
+              endsAt={activeCycle.plannedEndAt.toISOString()}
+            />
+          </div>
+          <div className="mx-auto grid max-w-xl grid-cols-3 divide-x divide-line text-center">
+            <Metric label="Início real" value={formatTime(activeCycle.actualStartAt)} />
+            <Metric label="Previsão" value={formatTime(activeCycle.plannedEndAt)} />
+            <Metric label="Duração" value={`${activeCycle.plannedDurationMinutes / 60}h`} />
+          </div>
+          <form action={endFastAction} className="mx-auto mt-8 max-w-sm">
+            <input type="hidden" name="intent" value="complete" />
+            <button className="flex w-full items-center justify-center gap-2 rounded-full bg-brand px-6 py-4 font-semibold text-white hover:bg-brand-dark">
+              <Utensils size={18} /> Encerrar jejum
+            </button>
+          </form>
+          <form action={endFastAction} className="mt-4 text-center">
+            <input type="hidden" name="intent" value="interrupt" />
+            <button className="text-sm text-muted hover:text-brand">
+              Comi durante o jejum — registrar interrupção
+            </button>
+          </form>
+        </section>
+      ) : (
+        <section className="card mt-8 p-7 text-center md:p-10">
+          <span className="rounded-full bg-soft px-3 py-1 text-xs font-bold text-brand">
+            Janela alimentar
+          </span>
+          <h2 className="mt-5 text-3xl font-semibold">Comece quando parar de comer.</h2>
+          <p className="mx-auto mt-3 max-w-xl text-muted">
+            O horário real será salvo no servidor e continuará correto em qualquer dispositivo.
+          </p>
+          <form action={startFastAction}>
+            <button className="mt-7 rounded-full bg-brand px-8 py-4 font-semibold text-white hover:bg-brand-dark">
+              Começar jejum agora
+            </button>
+          </form>
+          {recentCycles[0] && (
+            <p className="mt-5 text-sm text-muted">
+              Último ciclo: {recentCycles[0].actualDurationMinutes ?? 0} minutos ·{" "}
+              {Number(recentCycles[0].adherencePercentage ?? 0)}% de aderência
+            </p>
+          )}
+        </section>
+      )}
+
+      <section className="mt-6 grid gap-4 md:grid-cols-3">
+        <Summary label="Aderência recente" value={`${adherence}%`} detail={`${recentCycles.length} ciclos registrados`} />
+        <Summary label="Concluídos" value={`${completed.length}`} detail="Consistência, não perfeição." />
+        <Summary label="Protocolo atual" value={plan.name} detail={`${plan.fastingDurationMinutes / 60}h de jejum`} />
+      </section>
+    </main>
+  );
+}
+
+function formatTime(date: Date) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "America/Sao_Paulo",
+  }).format(date);
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return <div><p className="text-xs text-muted">{label}</p><strong className="mt-1 block text-lg">{value}</strong></div>;
+}
+
+function Summary({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return <article className="card p-5"><p className="text-sm text-muted">{label}</p><strong className="mt-2 block text-3xl">{value}</strong><p className="mt-1 text-sm text-muted">{detail}</p></article>;
 }

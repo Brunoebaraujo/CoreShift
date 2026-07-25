@@ -1,1 +1,60 @@
-export default function Progress(){return <main className="mx-auto max-w-5xl px-5 py-8 md:px-10"><p className="eyebrow">Tendências</p><h1 className="mt-2 text-3xl font-semibold">Evolução</h1><div className="mt-7 grid gap-4 sm:grid-cols-3"><article className="card p-5"><p className="text-sm text-muted">Peso atual</p><strong className="mt-2 block text-3xl">72,4 kg</strong><p className="mt-1 text-sm text-brand">−1,2 kg em 30 dias</p></article><article className="card p-5"><p className="text-sm text-muted">Cintura</p><strong className="mt-2 block text-3xl">84 cm</strong><p className="mt-1 text-sm text-muted">Última medição: 20 jul</p></article><article className="card p-5"><p className="text-sm text-muted">Aderência mensal</p><strong className="mt-2 block text-3xl">82%</strong><p className="mt-1 text-sm text-muted">23 ciclos registrados</p></article></div><section className="card mt-6 p-6"><div className="flex items-center justify-between"><h2 className="text-xl font-semibold">Peso</h2><button className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white">Nova medição</button></div><div className="mt-10 flex h-56 items-end gap-3 border-b border-l border-line px-3">{[80,72,66,59,54,49,44,40].map((h,i)=><div key={i} className="flex-1 rounded-t bg-brand/70" style={{height:`${h}%`}}/>)}</div></section></main>}
+import { getEvolutionData } from "@/application/fasting/queries";
+import { MeasurementForm } from "@/components/measurement-form";
+
+export const dynamic = "force-dynamic";
+
+export default async function EvolutionPage() {
+  const { measurements, completedThisWeek, completedThisMonth } =
+    await getEvolutionData();
+  const latest = measurements[0];
+  const averageAdherence = (cycles: typeof completedThisMonth) =>
+    cycles.length
+      ? Math.round(
+          cycles.reduce((sum, cycle) => sum + Number(cycle.adherencePercentage ?? 0), 0) /
+            cycles.length,
+        )
+      : 0;
+
+  return (
+    <main className="mx-auto max-w-5xl px-5 py-8 md:px-10">
+      <p className="eyebrow">Tendências</p>
+      <h1 className="mt-2 text-3xl font-semibold">Evolução</h1>
+      <div className="mt-7 grid gap-4 sm:grid-cols-3">
+        <Stat label="Peso atual" value={latest?.weight ? `${latest.weight} kg` : "—"} />
+        <Stat label="Cintura" value={latest?.waist ? `${latest.waist} cm` : "—"} />
+        <Stat label="Aderência mensal" value={`${averageAdherence(completedThisMonth)}%`} />
+      </div>
+      <section className="card mt-6 p-6">
+        <h2 className="text-xl font-semibold">Nova medição</h2>
+        <p className="mt-1 text-sm text-muted">Informe peso, cintura ou ambos.</p>
+        <MeasurementForm />
+      </section>
+      <section className="card mt-6 overflow-hidden">
+        <div className="border-b border-line p-5">
+          <h2 className="text-xl font-semibold">Registros</h2>
+          <p className="mt-1 text-sm text-muted">
+            Aderência semanal: {averageAdherence(completedThisWeek)}%
+          </p>
+        </div>
+        {measurements.length === 0 ? (
+          <p className="p-8 text-center text-muted">Nenhuma medição registrada.</p>
+        ) : (
+          measurements.map((measurement) => (
+            <div key={measurement.id} className="flex justify-between border-b border-line p-5 last:border-0">
+              <span>{new Intl.DateTimeFormat("pt-BR").format(measurement.measuredAt)}</span>
+              <strong>
+                {measurement.weight ? `${measurement.weight} kg` : ""}
+                {measurement.weight && measurement.waist ? " · " : ""}
+                {measurement.waist ? `${measurement.waist} cm` : ""}
+              </strong>
+            </div>
+          ))
+        )}
+      </section>
+    </main>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return <article className="card p-5"><p className="text-sm text-muted">{label}</p><strong className="mt-2 block text-3xl">{value}</strong></article>;
+}

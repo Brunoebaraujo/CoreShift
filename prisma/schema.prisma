@@ -1,9 +1,38 @@
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+generator client {
+  provider = "prisma-client-js"
+}
 
-enum AdjustmentPreference { ASK_ALWAYS PRESERVE_DURATION PRESERVE_ROUTINE }
-enum CycleStatus { scheduled eating_window fasting completed completed_adjusted ended_early interrupted missed rest_day cancelled }
-enum AdjustmentType { PRESERVE_DURATION PRESERVE_ROUTINE RESUME_NEXT_CYCLE RESTART_FROM_INTERRUPTION MANUAL_CORRECTION }
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdjustmentPreference {
+  ASK_ALWAYS
+  PRESERVE_DURATION
+  PRESERVE_ROUTINE
+}
+
+enum CycleStatus {
+  scheduled
+  eating_window
+  fasting
+  completed
+  completed_adjusted
+  ended_early
+  interrupted
+  missed
+  rest_day
+  cancelled
+}
+
+enum AdjustmentType {
+  PRESERVE_DURATION
+  PRESERVE_ROUTINE
+  RESUME_NEXT_CYCLE
+  RESTART_FROM_INTERRUPTION
+  MANUAL_CORRECTION
+}
 
 model User {
   id String @id @default(cuid())
@@ -12,6 +41,13 @@ model User {
   passwordHash String
   birthDate DateTime?
   height Decimal?
+  currentWeight Decimal?
+  primaryGoal String?
+  habitualEatingEndTime String?
+  habitualEatingStartTime String?
+  fastingExperience String?
+  weeklyTrainingFrequency Int?
+  habitualTrainingTime String?
   timezone String @default("America/Sao_Paulo")
   locale String @default("pt-BR")
   onboardingCompleted Boolean @default(false)
@@ -100,6 +136,7 @@ model FastingCycle {
   events FastingEvent[]
   @@index([userId,status])
   @@index([userId,plannedStartAt])
+  @@index([status,actualEndAt])
 }
 
 model FastingEvent {
