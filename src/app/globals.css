@@ -49,3 +49,12 @@ button, a, input, select {
   letter-spacing: .12em;
   text-transform: uppercase;
 }
+
+.field {
+  margin-top: .5rem;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: white;
+  padding: .75rem 1rem;
+}

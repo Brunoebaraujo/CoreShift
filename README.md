@@ -1,116 +1,116 @@
 # CoreShift
 
-Aplicação web responsiva para controle de protocolos de jejum intermitente. O princípio do produto é simples: adaptar o protocolo à vida real sem transformar mudanças de horário em culpa ou punição.
+Aplicação web responsiva para controle de protocolos de jejum intermitente. O princípio do produto é adaptar o protocolo à vida real sem transformar mudanças de horário em culpa.
 
 ## Estado atual
 
-Esta branch contém a fundação navegável da v1:
+O MVP pessoal inclui:
 
 - landing page em português do Brasil;
-- telas de cadastro, login e onboarding;
-- dashboard responsivo com cronômetro derivado de timestamps;
-- histórico, evolução corporal, plano gradual e configurações;
-- navegação inferior no mobile e sidebar no desktop;
+- cadastro limitado ao `OWNER_EMAIL` e login com Auth.js;
+- sessão segura e autorização próxima ao banco;
+- onboarding persistido e criação transacional do protocolo;
+- cronômetro derivado de timestamps persistidos;
+- início, término e interrupção de ciclos;
+- garantia no PostgreSQL de somente um ciclo ativo por usuário;
+- histórico, métricas e medições reais;
+- navegação responsiva;
 - motor adaptativo puro e máquina de estados;
-- modelo Prisma para PostgreSQL;
-- Docker Compose, scripts de qualidade e CI.
+- migration inicial, seed local, Docker Compose e CI.
 
-As telas de autenticação e os dados do dashboard ainda são demonstrativos. Auth.js, Server Actions, persistência real, Web Push, seed completo e testes E2E permanecem pendentes antes de considerar a v1 pronta.
+Web Push, recuperação de senha por e-mail, correção avançada de ciclos, progressão completa e testes E2E permanecem no roadmap.
 
-## Stack
+## Stack e arquitetura
 
-Next.js 16 (App Router), React 19, TypeScript estrito, Tailwind CSS 4, Prisma, PostgreSQL, Auth.js, Zod, React Hook Form, date-fns, Recharts, Vitest, Testing Library e Playwright.
-
-## Arquitetura
+Next.js 16, React 19, TypeScript estrito, Tailwind CSS 4, Prisma, PostgreSQL, Auth.js, Zod, date-fns, Vitest e Playwright.
 
 ```text
 src/
-  app/                 rotas e layouts do App Router
-  components/          componentes de interface
-  domain/fasting/      regras puras, tipos e máquina de estados
-prisma/                modelo de dados e futuras migrations
+  app/                 rotas, layouts e endpoint Auth.js
+  application/         Server Actions, autorização e consultas
+  components/          interface reutilizável
+  domain/fasting/      regras puras e máquina de estados
+  infrastructure/      cliente Prisma server-only
+prisma/
+  migrations/          evolução reproduzível do banco
+  schema.prisma        modelo relacional
+  seed.ts              conta de desenvolvimento
 ```
 
-As regras críticas ficam em `src/domain/fasting` e não dependem de React ou banco. A próxima etapa deve introduzir uma Data Access Layer `server-only`; cada mutação deverá validar com Zod, autenticar, conferir propriedade, executar o domínio e retornar um DTO mínimo.
+Toda mutação valida entrada, verifica a sessão e limita consultas ao `userId` autenticado.
 
-## Preparação no Windows
+## Desenvolvimento local no Windows
 
-O diretório padrão obrigatório é:
-
-```powershell
-Set-Location C:\Projetos\CoreShift
-git switch feature/v1-fasting-protocol
-```
-
-Instale as dependências:
-
-```powershell
+```bat
+cd /d C:\Projetos\CoreShift
 npm install
-Copy-Item .env.example .env
-```
-
-## Banco local
-
-Com Docker Desktop disponível:
-
-```powershell
+copy .env.example .env
 docker compose up -d
 npm run db:generate
 npm run db:migrate
-```
-
-Todas as datas devem ser persistidas em UTC. A interface usa `pt-BR` e `America/Sao_Paulo` como padrões, com conversão para o fuso configurado pelo usuário.
-
-## Execução
-
-```powershell
+npm run db:seed
 npm run dev
 ```
 
-Acesse `http://localhost:3000`. O dashboard demonstrativo está em `/hoje`.
-
-## Qualidade
-
-```powershell
-npm run lint
-npm run typecheck
-npm test
-npm run build
-```
-
-O workflow `.github/workflows/ci.yml` executa essas verificações em pull requests para `main`.
+Acesse `http://localhost:3000`. O seed usa `demo@coreshift.local` e `CoreShiftDemo!2026` quando as variáveis pessoais não estão preenchidas. O seed é bloqueado em produção.
 
 ## Variáveis
 
 ```env
 DATABASE_URL=
 AUTH_SECRET=
+OWNER_EMAIL=
+OWNER_INITIAL_PASSWORD=
 NEXTAUTH_URL=http://localhost:3000
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-Nunca salve segredos reais no repositório. Na Vercel, configure essas variáveis no ambiente do projeto e use PostgreSQL acessível pela implantação.
+`OWNER_EMAIL` é a única conta aceita. `OWNER_INITIAL_PASSWORD` é usado somente pelo seed local. Nunca salve valores reais no repositório.
+
+## Publicação funcional na Vercel
+
+1. Em **Storage**, conecte PostgreSQL via Prisma Postgres, Neon ou Supabase.
+2. Confirme que `DATABASE_URL` foi criada para Production e Preview.
+3. Em **Environment Variables**, adicione:
+   - `OWNER_EMAIL`: seu único e-mail autorizado;
+   - `AUTH_SECRET`: chave aleatória longa;
+   - `NEXTAUTH_URL`: `https://core-shift-ten.vercel.app`;
+   - `NEXT_PUBLIC_APP_URL`: a mesma URL.
+4. Em **Build & Development Settings**, defina o Build Command como
+   `npm run vercel-build`. Esse comando aplica somente migrations pendentes
+   antes do build.
+5. Faça um novo deploy.
+6. Acesse `/cadastro` uma única vez para criar a conta pessoal.
+
+Depois que a conta existir, nenhum outro cadastro é aceito.
+
+## Qualidade
+
+```bat
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
 ## Regras centrais
 
-- Protocolos aceitam entre 10 e 16 horas de jejum.
-- Um atraso oferece preservar duração, preservar rotina ou retomar no ciclo seguinte.
-- Nenhum jejum é prolongado sem confirmação.
-- Aderência é limitada a 100%.
-- Transições inválidas são bloqueadas pela camada de domínio.
-- Interrupções e correções devem permanecer auditáveis.
+- protocolos entre 10 e 16 horas;
+- datas persistidas em UTC;
+- nenhum prolongamento sem confirmação;
+- aderência limitada a 100%;
+- somente um ciclo ativo;
+- interrupções preservadas no histórico;
+- nenhuma rota privada retorna dados de outro usuário.
 
-## Limitações e próximos passos
+## Roadmap
 
-1. conectar Auth.js com credenciais e rate limiting;
-2. implementar onboarding e casos de uso com Server Actions;
-3. criar migrations e seed de desenvolvimento;
-4. persistir ciclos e garantir unicidade de ciclo ativo;
-5. implementar ajustes, interrupções e auditoria end-to-end;
-6. conectar histórico, métricas e medições ao banco;
-7. implementar central de notificações e Web Push opcional;
-8. cobrir os fluxos críticos com Playwright;
-9. revisar acessibilidade, segurança e responsividade;
-10. preparar deploy na Vercel.
+1. rate limiting persistente e recuperação de senha por e-mail;
+2. correção manual auditável e escolhas adaptativas completas;
+3. progressão por etapas;
+4. central de notificações e Web Push;
+5. exportação e exclusão de dados;
+6. testes E2E completos;
+7. revisão final de segurança e acessibilidade.
 
-Funcionalidades futuras como calorias, reconhecimento de alimentos, IA, rede social e wearables estão deliberadamente fora do escopo da v1.
+Calorias, reconhecimento de alimentos, IA, rede social e wearables estão fora do escopo da v1.
