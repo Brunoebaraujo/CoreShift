@@ -14,6 +14,12 @@ export const metadata: Metadata = {
   },
   description:
     "Controle sua janela alimentar e desenvolva consistência sem culpa.",
+  applicationName: "CoreShift",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "CoreShift",
+  },
 };
 
 export default function RootLayout({
