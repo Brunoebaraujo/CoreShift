@@ -17,6 +17,11 @@ export async function getTodayData() {
     }),
     db.fastingCycle.findMany({
       where: { userId, actualEndAt: { not: null } },
+      include: {
+        fastingPlan: {
+          select: { eatingWindowMinutes: true },
+        },
+      },
       orderBy: { actualEndAt: "desc" },
       take: 30,
     }),

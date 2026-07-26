@@ -9,6 +9,7 @@
   --brand: #0f766e;
   --brand-dark: #115e59;
   --lime: #d9f99d;
+  --lime-dark: #4d7c0f;
   --soft: #e9f5f2;
 }
 
@@ -22,6 +23,7 @@
   --color-brand: var(--brand);
   --color-brand-dark: var(--brand-dark);
   --color-lime: var(--lime);
+  --color-lime-dark: var(--lime-dark);
   --color-soft: var(--soft);
 }
 

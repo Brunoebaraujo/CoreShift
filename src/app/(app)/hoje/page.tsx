@@ -1,10 +1,12 @@
-import { Bell, Utensils } from "lucide-react";
+import { addMinutes } from "date-fns";
+import { Bell, Clock3, Utensils } from "lucide-react";
 import { redirect } from "next/navigation";
 import {
   endFastAction,
   startFastAction,
 } from "@/application/fasting/actions";
 import { getTodayData } from "@/application/fasting/queries";
+import { EatingWindowTimer } from "@/components/eating-window-timer";
 import { FastingTimer } from "@/components/fasting-timer";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +27,19 @@ export default async function TodayPage() {
           ) / recentCycles.length,
         )
       : 0;
+  const lastCycle = recentCycles[0];
+  const eatingWindowStartedAt = lastCycle?.actualEndAt ?? null;
+  const eatingWindowEndsAt = eatingWindowStartedAt
+    ? addMinutes(
+        eatingWindowStartedAt,
+        lastCycle.fastingPlan.eatingWindowMinutes,
+      )
+    : null;
+  const hasEatingWindow =
+    !activeCycle &&
+    eatingWindowStartedAt &&
+    eatingWindowEndsAt &&
+    eatingWindowEndsAt > new Date();
 
   return (
     <main className="mx-auto max-w-5xl px-5 py-7 md:px-10 md:py-10">
@@ -77,6 +92,52 @@ export default async function TodayPage() {
             </button>
           </form>
         </section>
+      ) : hasEatingWindow ? (
+        <section className="card mt-8 p-6 md:p-9">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-lime-dark">
+                <i className="size-2 rounded-full bg-lime-dark" /> Janela de
+                alimentação
+              </span>
+              <h2 className="mt-2 text-2xl font-semibold">
+                Seu jejum terminou. Aproveite sua janela.
+              </h2>
+              <p className="mt-2 text-sm text-muted">
+                A contagem começou no momento em que você encerrou o ciclo.
+              </p>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-lime px-3 py-1 text-xs font-bold text-lime-dark">
+              <Clock3 size={14} />
+              {formatDuration(lastCycle.fastingPlan.eatingWindowMinutes)}
+            </span>
+          </div>
+
+          <div className="my-9">
+            <EatingWindowTimer
+              startedAt={eatingWindowStartedAt.toISOString()}
+              endsAt={eatingWindowEndsAt.toISOString()}
+            />
+          </div>
+
+          <div className="mx-auto grid max-w-xl grid-cols-3 divide-x divide-line text-center">
+            <Metric
+              label="Início da janela"
+              value={formatTime(eatingWindowStartedAt)}
+            />
+            <Metric label="Encerra às" value={formatTime(eatingWindowEndsAt)} />
+            <Metric
+              label="Duração"
+              value={formatDuration(lastCycle.fastingPlan.eatingWindowMinutes)}
+            />
+          </div>
+
+          <form action={startFastAction} className="mx-auto mt-8 max-w-sm">
+            <button className="w-full rounded-full bg-brand px-8 py-4 font-semibold text-white hover:bg-brand-dark">
+              Começar próximo jejum
+            </button>
+          </form>
+        </section>
       ) : (
         <section className="card mt-8 p-7 text-center md:p-10">
           <span className="rounded-full bg-soft px-3 py-1 text-xs font-bold text-brand">
@@ -115,6 +176,12 @@ function formatTime(date: Date) {
     minute: "2-digit",
     timeZone: "America/Sao_Paulo",
   }).format(date);
+}
+
+function formatDuration(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return remainder === 0 ? `${hours}h` : `${hours}h ${remainder}min`;
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
